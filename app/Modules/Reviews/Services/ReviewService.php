@@ -81,6 +81,25 @@ class ReviewService implements ReviewServiceInterface
         ]);
     }
 
+    public function updateReview(Review $review, int $userId, int $rating, ?string $comment = null): Review
+    {
+        abort_unless((int) $review->user_id === $userId, 403, 'You can only edit your own review.');
+
+        $review->update([
+            'rating' => $rating,
+            'comment' => $comment,
+        ]);
+
+        return $review;
+    }
+
+    public function deleteReview(Review $review, int $userId): void
+    {
+        abort_unless((int) $review->user_id === $userId, 403, 'You can only delete your own review.');
+
+        $review->delete();
+    }
+
     public function toggleApproval(Review $review): Review
     {
         $review->update([

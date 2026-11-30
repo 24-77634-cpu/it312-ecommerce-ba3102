@@ -63,12 +63,46 @@
 
     @foreach($reviews as $review)
         <div class="border-t py-3">
-            <p class="text-sm">
-                <strong>{{ $review->user->name }}</strong>
-                — {{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}
-            </p>
+            <div class="flex items-center justify-between">
+                <p class="text-sm">
+                    <strong>{{ $review->user->name }}</strong>
+                    — {{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}
+                </p>
+
+                @if(auth()->check() && (int) auth()->id() === (int) $review->user_id)
+                    <form method="POST" action="{{ route('reviews.destroy', $review) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-xs text-red-600 hover:underline">Delete</button>
+                    </form>
+                @endif
+            </div>
+
             @if($review->comment)
                 <p class="text-sm text-gray-700 mt-1">{{ $review->comment }}</p>
+            @endif
+
+            @if(auth()->check() && (int) auth()->id() === (int) $review->user_id)
+                <details class="mt-2">
+                    <summary class="text-xs text-gray-600 cursor-pointer hover:underline">Edit review</summary>
+                    <form method="POST" action="{{ route('reviews.update', $review) }}" class="mt-2 border rounded p-3 bg-gray-50 space-y-2">
+                        @csrf
+                        @method('PATCH')
+                        <div>
+                            <label class="block text-xs font-medium mb-1">Rating</label>
+                            <select name="rating" required class="border rounded px-2 py-1 text-xs bg-white">
+                                @for($i = 5; $i >= 1; $i--)
+                                    <option value="{{ $i }}" @selected($review->rating === $i)>{{ $i }} Stars</option>
+                                @endfor
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium mb-1">Comment</label>
+                            <textarea name="comment" rows="2" maxlength="1000" class="w-full border rounded px-2 py-1 text-xs bg-white">{{ $review->comment }}</textarea>
+                        </div>
+                        <button type="submit" class="bg-gray-900 text-white text-xs rounded px-3 py-1">Save Changes</button>
+                    </form>
+                </details>
             @endif
         </div>
     @endforeach
