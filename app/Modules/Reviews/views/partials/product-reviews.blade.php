@@ -1,26 +1,75 @@
-{{-- Included by Catalog team's product page: @includeIf('reviews::partials.product-reviews', ['product' => $product]) --}}
+{{-- Included by Catalog team's product page: @include('reviews::partials.product-reviews', ['product' => $product]) --}}
 @php
-    $reviews = \App\Modules\Reviews\Models\Review::with('user')
-        ->where('product_id', $product->id)
-        ->where('is_approved', true)
-        ->latest()
-        ->get();
-    $average = app(\App\Contracts\ReviewServiceInterface::class)->getAverageRating($product->id);
+    $reviewService = app(\App\Modules\Reviews\Services\ReviewService::class);
+    $reviews = $reviewService->getApprovedReviews($product->id);
+    $average = $reviewService->getAverageRating($product->id);
+    $breakdown = $reviewService->getStarBreakdown($product->id);
+    $canReview = auth()->check() && $reviewService->canReview((int) auth()->id(), $product->id);
 @endphp
 
 <section class="bg-white rounded shadow p-6 mt-8">
     <h2 class="text-lg font-semibold mb-1">Reviews</h2>
     <p class="text-sm text-gray-600 mb-4">
-        {{ $average ? $average.' / 5 from '.$reviews->count().' review(s)' : 'No reviews yet.' }}
+        {{ $average ? $average . ' / 5 from ' . $reviews->count() . ' review(s)' : 'No reviews yet.' }}
     </p>
 
-    {{-- TODO (Reviews team): review form, shown only when OrderServiceInterface::hasPurchased() is true
-         and the customer has not reviewed this product yet --}}
+    @if($reviews->count() > 0)
+        <div class="mb-6 space-y-1 text-xs text-gray-600 max-w-xs">
+            @foreach($breakdown as $star => $count)
+                <div class="flex items-center gap-2">
+                    <span class="w-8">{{ $star }} ★</span>
+                    <div class="flex-1 bg-gray-200 rounded h-2 overflow-hidden">
+                        <div class="bg-gray-900 h-2" style="width: {{ ($count / $reviews->count()) * 100 }}%"></div>
+                    </div>
+                    <span class="w-6 text-right">{{ $count }}</span>
+                </div>
+            @endforeach
+        </div>
+    @endif
 
-    @foreach ($reviews as $review)
+    @if($canReview)
+        <form method="POST" action="{{ route('reviews.store', $product) }}" class="mb-6 border rounded p-4 bg-gray-50">
+            @csrf
+            <h3 class="text-sm font-semibold mb-3">Write a Review</h3>
+
+            <div class="mb-3">
+                <label for="rating" class="block text-sm font-medium mb-1">Rating (1 to 5)</label>
+                <select id="rating" name="rating" required class="border rounded px-3 py-2 text-sm bg-white">
+                    <option value="">Select stars...</option>
+                    @for($i = 5; $i >= 1; $i--)
+                        <option value="{{ $i }}" @selected(old('rating') == $i)>
+                            {{ $i }} {{ $i === 1 ? 'Star' : 'Stars' }}
+                        </option>
+                    @endfor
+                </select>
+                @error('rating')
+                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="mb-3">
+                <label for="comment" class="block text-sm font-medium mb-1">Comment (optional)</label>
+                <textarea id="comment" name="comment" rows="3" maxlength="1000" placeholder="Share your experience with this product..." class="w-full border rounded px-3 py-2 text-sm bg-white">{{ old('comment') }}</textarea>
+                @error('comment')
+                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <button type="submit" class="bg-gray-900 text-white text-sm rounded px-4 py-2">
+                Submit Review
+            </button>
+        </form>
+    @endif
+
+    @foreach($reviews as $review)
         <div class="border-t py-3">
-            <p class="text-sm"><strong>{{ $review->user->name }}</strong> · {{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</p>
-            <p class="text-sm text-gray-700">{{ $review->comment }}</p>
+            <p class="text-sm">
+                <strong>{{ $review->user->name }}</strong>
+                — {{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}
+            </p>
+            @if($review->comment)
+                <p class="text-sm text-gray-700 mt-1">{{ $review->comment }}</p>
+            @endif
         </div>
     @endforeach
 </section>

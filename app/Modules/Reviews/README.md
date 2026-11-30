@@ -23,14 +23,14 @@ Star ratings and written reviews on the product page. Only customers who bought 
 > - [x] Seeded sample reviews; `OrderServiceInterface::hasPurchased()` is ready to use
 
 **Your work: Must items (graded)**
-- [ ] 1. Review form and `POST /products/{product}/reviews` with validation (rating 1–5)
-- [ ] 2. Only buyers can review (`hasPurchased`), one review per product
-- [ ] 3. Admin review list with hide/show (`/admin/reviews`)
-- [ ] 4. Move the queries out of the partial into the service + feature tests (non-buyer 403, duplicate rejected)
+- [x] 1. Review form and `POST /products/{product}/reviews` with validation (rating 1–5)
+- [x] 2. Only buyers can review (`hasPurchased`), one review per product
+- [x] 3. Admin review list with hide/show (`/admin/reviews`)
+- [x] 4. Move the queries out of the partial into the service + feature tests (non-buyer 403, duplicate rejected)
 
 **Your work: Stretch items (bonus, after all Musts)**
 - [ ] Edit or delete your own review
-- [ ] Star breakdown (how many 5-star, 4-star, ...)
+- [x] Star breakdown (how many 5-star, 4-star, ...)
 
 ## Interface provided — `App\Contracts\ReviewServiceInterface`
 | Method | Parameters | Returns | Status |
